@@ -1,0 +1,132 @@
+1. User Requests the Website
+
+A user types www.foobar.com in the browser.
+
+Browser resolves the domain name via DNS:
+
+www.foobar.com → A record → points to load balancer IP (e.g., 8.8.8.8)
+
+The browser connects to the load balancer using HTTP/HTTPS.
+
+
+2. Adding a Load Balancer
+
+Why add it: To distribute incoming traffic across multiple servers, avoiding overload and improving availability.
+
+Tool used: HAProxy (commonly used for HTTP/HTTPS load balancing)
+
+Distribution algorithm: Round Robin
+
+Requests are sent in a rotating order to each backend server:
+
+Request 1 → Server 1
+Request 2 → Server 2
+Request 3 → Server 1
+Request 4 → Server 2
+
+
+Other algorithms exist (least connections, IP hash, etc.), but round-robin is simple and effective for similar servers.
+
+Setup type: Active-Active (both servers serve traffic simultaneously)
+
+Active-Active: Both backend servers actively handle traffic.
+
+Active-Passive: One server handles traffic while the other is on standby, only taking over if the primary fails.
+
+
+3. Backend Servers
+
+We now have two identical servers, each containing:
+
+Web Server (Nginx)
+
+Receives HTTP/HTTPS requests from the load balancer.
+
+Serves static files or forwards dynamic requests to the application server.
+
+Application Server
+
+Handles business logic and interacts with the database.
+
+Application Files (Code Base)
+
+Each server has a copy of the website’s code.
+
+Ensures both servers can handle requests independently.
+
+Database (MySQL)
+
+Primary-Replica setup (Master-Slave):
+
+Primary node: Accepts writes and reads from the application.
+
+Replica node: Receives synchronized copies of the data from the Primary. Usually read-only for load distribution and backup.
+
+Difference in application access:
+
+Application sends write requests to Primary.
+
+Application can optionally send read-only requests to Replica to reduce Primary load.
+
+
+4. Communication Flow
+User Browser
+     |
+     | HTTP/HTTPS
+     v
++------------------+
+| DNS: www.foobar.com
+|   A record -> 8.8.8.8 (Load Balancer)
++------------------+
+     |
+     v
++------------------+
+|   Load Balancer   | (HAProxy, Round Robin)
++------------------+
+     |          |
+     v          v
++---------+   +---------+
+| Server1 |   | Server2 |
+|---------|   |---------|
+| Nginx   |   | Nginx   |
+| App     |   | App     |
+| Files   |   | Files   |
+| DB:     |   | DB:     |
+| Primary |   | Replica |
++---------+   +---------+
+
+
+5. Additional Elements Explained
+
+Load Balancer: Adds redundancy and scalability. Without it, traffic could overload a single server.
+
+Two backend servers: Improves fault tolerance and allows active-active traffic distribution.
+
+Primary-Replica Database: Enables read scalability and protects data from accidental loss.
+
+
+6. Issues / Weak Points
+
+Single Point of Failure (SPOF)
+
+Load balancer is now a SPOF; if it fails, the website is inaccessible.
+
+Each database node is also a SPOF: if Primary fails and Replica cannot promote automatically, writes fail.
+
+Security issues
+
+No firewall: servers are exposed to attacks.
+
+No HTTPS: traffic is sent in plaintext, vulnerable to MITM attacks.
+
+No monitoring
+
+No alerts if servers go down or CPU/memory is high.
+
+Hard to detect issues before users are affected.
+
+Application code synchronization
+
+Need to ensure both servers have identical codebase.
+
+Deployment can be tricky if not automated.

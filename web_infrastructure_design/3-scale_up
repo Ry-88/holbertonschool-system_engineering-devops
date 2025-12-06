@@ -1,0 +1,99 @@
+1. Overview
+
+In modern web architectures, separating responsibilities into different servers helps improve performance, security, scalability, and maintainability.
+
+Key distinction:
+
+Component	Role
+Web Server	Handles HTTP requests from users, serves static content (HTML, CSS, JS), and forwards dynamic requests to the application server. Example: Nginx, Apache.
+Application Server	Runs business logic, processes dynamic requests, interacts with the database, and generates dynamic content. Example: Node.js, PHP-FPM, Django, Spring Boot.
+2. Infrastructure Components
+A. Servers
+
+Web Server (Server 1)
+
+Serves static files (HTML, images, CSS, JavaScript).
+
+Receives requests from the load balancer.
+
+Forwards dynamic requests to the application server.
+
+Application Server (Server 2)
+
+Runs backend application code.
+
+Communicates with the database to retrieve or store data.
+
+Sends processed responses back to the web server.
+
+Database Server (Server 3)
+
+Stores persistent data.
+
+Can be configured in Primary-Replica (Master-Slave) mode for redundancy and read scaling.
+
+Why split components:
+
+Performance: Each server focuses on a single task without resource contention.
+
+Scalability: Can independently scale web servers, app servers, or database servers.
+
+Security: Isolates sensitive data in the database server, reducing attack surface.
+
+B. Load Balancer (HAProxy)
+
+Acts as a traffic distribution point for incoming user requests.
+
+Configured in cluster mode with another load balancer for redundancy.
+
+Responsibilities:
+
+Distribute requests across multiple web servers (round-robin or least-connections).
+
+Provide high availability. If one load balancer fails, the other continues serving traffic.
+
+Why adding it:
+
+Prevents a single point of failure.
+
+Ensures smooth scaling when additional web servers are added.
+
+3. Communication Flow
+User Browser
+     |
+     | HTTP/HTTPS
+     v
++--------------------+
+| Load Balancer Cluster|
+|  HAProxy            |
++--------------------+
+     |
+     v
++--------------------+
+| Web Server (Server1)|
+| Nginx               |
++--------------------+
+     |
+     v
++--------------------+
+| Application Server  |
+| (Server2)           |
++--------------------+
+     |
+     v
++--------------------+
+| Database Server     |
+| (Server3)           |
++--------------------+
+
+Flow Explanation:
+
+User request hits the load balancer.
+
+Request forwarded to the web server.
+
+Web server serves static content or sends dynamic requests to the application server.
+
+Application server queries the database if needed.
+
+Response flows back through the web server to the user.

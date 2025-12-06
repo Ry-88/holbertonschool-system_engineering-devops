@@ -1,0 +1,125 @@
+1. User Requests the Website
+
+A user opens a browser and types: www.foobar.com.
+
+The browser needs to know which server IP address corresponds to this domain name.
+
+
+2. Domain Name and DNS Resolution
+
+The domain foobar.com is configured with a DNS record:
+
+www → A record → points to 8.8.8.8 (the server IP)
+
+Role of the domain name: It translates a human-readable name (www.foobar.com) to a numeric IP address that computers can understand.
+
+So the browser now knows: “I should connect to 8.8.8.8.”
+
+
+3. Server
+
+Server: A physical or virtual machine that hosts all parts of the website.
+
+In this infrastructure, there is one server. On it, we have:
+
+Web server (Nginx)
+
+Application server
+
+Application files (your code base)
+
+Database (MySQL)
+
+
+4. Web Server
+
+Role: The web server (Nginx) receives HTTP/S requests from the user’s browser.
+
+Flow:
+
+Browser sends a request to 8.8.8.8 over HTTP/HTTPS.
+
+Nginx listens on port 80 (HTTP) or 443 (HTTPS).
+
+Nginx serves static files directly (HTML, CSS, JS) or forwards dynamic requests to the application server.
+
+
+5. Application Server
+
+Role: Runs the website’s backend code (PHP, Python, Node.js, etc.).
+
+Handles business logic, user requests, sessions, etc.
+
+Communicates with the database to fetch or store data.
+
+Returns a response to the web server, which then sends it back to the user’s browser.
+
+
+6. Database (MySQL)
+
+Role: Stores persistent data like user accounts, posts, or product data.
+
+The application server queries the database using SQL.
+
+The database lives on the same server, so communication is local.
+
+
+7. Application Files
+
+The code base that defines your website’s behavior.
+
+Stored on the server’s filesystem.
+
+Accessed by the application server when processing requests.
+
+
+8. Communication
+
+The user’s computer communicates with the server using HTTP/HTTPS protocols.
+
+Browser ↔ Web Server (Nginx) ↔ Application Server ↔ Database.
+
+
+9. Issues with This Infrastructure
+
+Single Point of Failure (SPOF):
+
+If the server goes down, the website is completely inaccessible.
+
+Downtime during maintenance:
+
+Deploying new code or restarting Nginx stops the website temporarily.
+
+Cannot scale easily:
+
+High traffic will overload the single server.
+
+No load balancing or multiple servers to distribute the load.
+
+
+10. Text Diagram
+User Browser
+     |
+     | HTTP/HTTPS
+     v
++------------------+
+| DNS: www.foobar.com
+|   A record -> 8.8.8.8
++------------------+
+     |
+     v
++------------------+
+|      Server      |
+|------------------|
+| Nginx (Web Server)|
+|   |               \
+|   | Static Files   -> Browser
+|   v
+| Application Server (Backend)
+|   |
+|   v
+| MySQL Database
+|   |
+|   v
+| Application Files (Code Base)
++------------------+

@@ -1,0 +1,144 @@
+1. User Requests the Website
+
+A user types www.foobar.com in a browser.
+
+Browser resolves the domain via DNS:
+
+www.foobar.com → A record → points to load balancer IP.
+
+The browser connects using HTTPS.
+
+
+2. Adding Security Layers
+Firewalls (3 in total)
+
+One firewall per server (or virtual firewall rules if in cloud).
+
+Role:
+
+Blocks unwanted traffic (ports, protocols, IP addresses).
+
+Ensures only HTTP/HTTPS, SSH, or database ports are accessible.
+
+Reduces attack surface for each server.
+
+SSL Certificate
+
+Purpose: Encrypt traffic between the user and the website (HTTPS).
+
+Why important: Protects sensitive data from eavesdropping or tampering.
+
+Typically installed at the load balancer (terminating SSL) or directly on web servers.
+
+
+3. Load Balancer
+
+HAProxy configured with Round Robin distribution algorithm.
+
+Active-Active setup: Both backend servers handle traffic simultaneously.
+
+SSL termination: The load balancer decrypts incoming HTTPS traffic and forwards it to the backend servers over HTTP.
+
+⚠️ Issue: Terminating SSL at the load balancer means traffic from load balancer → backend servers is unencrypted unless configured to re-encrypt. This can expose internal traffic if the internal network is not fully trusted.
+
+
+4. Backend Servers (2 application servers + database)
+
+Each server contains:
+
+Web Server (Nginx) – serves static files and forwards dynamic requests to the application server.
+
+Application Server – runs business logic and communicates with the database.
+
+Application Files – code base synchronized across servers.
+
+Database (MySQL Primary-Replica) – one server is Primary (write-capable), the other is Replica (read-only).
+
+⚠️ Issue: Only one MySQL server can accept writes → if Primary fails, writes fail unless failover is configured.
+
+⚠️ Issue: Servers containing all components (web, app, database) could lead to resource contention and complicate scaling or redundancy.
+
+
+5. Monitoring Clients (3 in total)
+
+Installed on each server.
+
+Purpose: Collect system metrics (CPU, memory, disk), application metrics, logs, network traffic.
+
+Tool example: Sumo Logic, Datadog, Prometheus + Grafana.
+
+Data collection: Agents send metrics and logs to a centralized monitoring service.
+
+Monitoring Web Server QPS (Queries Per Second)
+
+Enable access logging in Nginx.
+
+Monitoring agent parses logs to count requests per second.
+
+Visualize QPS on dashboards or configure alerts if thresholds are exceeded.
+
+
+6. Communication Flow
+User Browser
+     |
+     | HTTPS (encrypted)
+     v
++------------------------+
+| DNS: www.foobar.com    |
+|   A record -> LB IP    |
++------------------------+
+     |
+     v
++------------------------+
+|  Load Balancer (HAProxy|
+|  Round Robin, Active-Active)
+|  SSL Termination       |
++------------------------+
+     |            |
+     v            v
++---------+     +---------+
+|Server 1 |     |Server 2 |
+| Firewall|     | Firewall|
+| Nginx   |     | Nginx   |
+| App     |     | App     |
+| Files   |     | Files   |
+| DB:     |     | DB: Rep |
+| Primary |     | Replica |
+| Monitor |     | Monitor |
++---------+     +---------+
+
+
+7. Key Benefits of Additions
+Component	Purpose
+Firewalls	Security, restrict traffic, reduce attack surface
+SSL Certificate	Encrypt data in transit (HTTPS)
+Monitoring Clients	Track performance, logs, metrics, alert on failures
+
+
+8. Issues / Weak Points
+
+SSL Termination at Load Balancer:
+
+Internal traffic is unencrypted unless backend servers are reconfigured for HTTPS.
+
+Could expose sensitive data in internal network.
+
+Single Write Database (Primary):
+
+If Primary fails, no writes can be made → downtime for users submitting data.
+
+Requires automatic failover or promotion of Replica to Primary.
+
+All-in-one Servers:
+
+Combining web, app, and database on the same servers can lead to:
+
+Resource contention (CPU, memory, disk I/O).
+
+Harder scaling (cannot independently scale web/app/database).
+
+Other Potential Issues:
+
+Firewalls must be correctly configured; misconfiguration may block legitimate traffic.
+
+Monitoring needs alerting; otherwise, it only collects data without proactive action.
